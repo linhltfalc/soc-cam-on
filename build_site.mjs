@@ -32,13 +32,14 @@ const dek = randomBytes(32), iv = randomBytes(12);
 const data = readFileSync(SRC);
 writeFileSync(join(OUT, 'video.enc'), gcm(dek, iv, data));
 
-const slot = (kind, secret) => {
+// chuoi QR dai, ngau nhien (~79 bit) -> khong can lam cham, mo tuc thi; ma go tay ngan -> lam cham manh
+const slot = (kind, secret, iter) => {
   const salt = randomBytes(16), wiv = randomBytes(12);
-  const kek = pbkdf2Sync(Buffer.from(secret, 'utf8'), salt, ITER, 32, 'sha256');
-  return { kind, salt: salt.toString('base64'), iv: wiv.toString('base64'), key: gcm(kek, wiv, dek).toString('base64') };
+  const kek = pbkdf2Sync(Buffer.from(secret, 'utf8'), salt, iter, 32, 'sha256');
+  return { kind, iter, salt: salt.toString('base64'), iv: wiv.toString('base64'), key: gcm(kek, wiv, dek).toString('base64') };
 };
 writeFileSync(join(OUT, 'video.json'), JSON.stringify({
-  v: 2, iter: ITER, iv: iv.toString('base64'), type: 'video/mp4', slots: [slot('qr', qr), slot('ma', code)],
+  v: 2, iter: ITER, iv: iv.toString('base64'), type: 'video/mp4', slots: [slot('qr', qr, 2000), slot('ma', code, ITER)],
 }));
 console.log(`OK: ${data.length} byte -> docs/video.enc`);
-console.log(`Duoi link cho QR: #k=${qr}`);
+console.log(`Duoi link cho QR: ?k=${qr}`);
